@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Todo List Vue.js</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            padding: 20px;
+            color: #2c3e50;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 25px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #3498db;
+        }
+        .input-group {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        .input-group input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 4px 0 0 4px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        .input-group button {
+            padding: 12px 20px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 0 4px 4px 0;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        .input-group button:hover {
+            background-color: #2980b9;
+        }
+        .filter-buttons {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .filter-buttons button {
+            padding: 8px 15px;
+            margin: 0 5px;
+            background-color: #ecf0f1;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .filter-buttons button.active {
+            background-color: #3498db;
+            color: white;
+        }
+        .todo-list {
+            list-style-type: none;
+        }
+        .todo-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        .todo-item:hover {
+            background-color: #e8f4fc;
+        }
+        .todo-item.completed {
+            opacity: 0.7;
+        }
+        .todo-item.completed .todo-text {
+            text-decoration: line-through;
+        }
+        .todo-text {
+            flex: 1;
+            margin-left: 10px;
+        }
+        .todo-actions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            margin-left: 5px;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        .todo-actions button:hover {
+            background-color: #e0e0e0;
+        }
+        .delete-btn {
+            color: #e74c3c;
+        }
+        .complete-btn {
+            color: #2ecc71;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+        }
+        .stats {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <h1>Todo List Saya</h1>
+            
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    v-model="newTodo" 
+                    placeholder="Tambahkan tugas baru..." 
+                    @keyup.enter="addTodo"
+                >
+                <button @click="addTodo">Tambah</button>
+            </div>
+            
+            <div class="filter-buttons">
+                <button 
+                    :class="{ active: filter === 'all' }" 
+                    @click="filter = 'all'"
+                >Semua</button>
+                <button 
+                    :class="{ active: filter === 'active' }" 
+                    @click="filter = 'active'"
+                >Aktif</button>
+                <button 
+                    :class="{ active: filter === 'completed' }" 
+                    @click="filter = 'completed'"
+                >Selesai</button>
+            </div>
+            
+            <ul class="todo-list" v-if="filteredTodos.length">
+                <li 
+                    v-for="(todo, index) in filteredTodos" 
+                    :key="todo.id" 
+                    class="todo-item" 
+                    :class="{ completed: todo.completed }"
+                >
+                    <input 
+                        type="checkbox" 
+                        :checked="todo.completed" 
+                        @change="toggleTodo(todo)"
+                    >
+                    <span class="todo-text">{{ todo.text }}</span>
+                    <div class="todo-actions">
+                        <button class="complete-btn" @click="toggleTodo(todo)">
+                            {{ todo.completed ? 'Batalkan' : 'Selesai' }}
+                        </button>
+                        <button class="delete-btn" @click="removeTodo(index)">
+                            Hapus
+                        </button>
+                    </div>
+                </li>
+            </ul>
+            
+            <div class="empty-state" v-else>
+                <p>Tidak ada tugas yang ditampilkan.</p>
+            </div>
+            
+            <div class="stats">
+                <p>Total: {{ todos.length }} | Selesai: {{ completedCount }} | Aktif: {{ activeCount }}</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                newTodo: '',
+                todos: [],
+                filter: 'all',
+                nextTodoId: 1
+            },
+            computed: {
+                completedCount() {
+                    return this.todos.filter(todo => todo.completed).length;
+                },
+                activeCount() {
+                    return this.todos.filter(todo => !todo.completed).length;
+                },
+                filteredTodos() {
+                    if (this.filter === 'active') {
+                        return this.todos.filter(todo => !todo.completed);
+                    } else if (this.filter === 'completed') {
+                        return this.todos.filter(todo => todo.completed);
+                    }
+                    return this.todos;
+                }
+            },
+            methods: {
+                addTodo() {
+                    if (this.newTodo.trim()) {
+                        this.todos.push({
+                            id: this.nextTodoId++,
+                            text: this.newTodo.trim(),
+                            completed: false
+                        });
+                        this.newTodo = '';
+                    }
+                },
+                removeTodo(index) {
+                    this.todos.splice(index, 1);
+                },
+                toggleTodo(todo) {
+                    todo.completed = !todo.completed;
+                }
+            },
+            mounted() {
+                // Load data dari localStorage jika ada
+                const savedTodos = localStorage.getItem('todos');
+                if (savedTodos) {
+                    this.todos = JSON.parse(savedTodos);
+                    // Cari ID tertinggi untuk melanjutkan penomoran
+                    if (this.todos.length > 0) {
+                        this.nextTodoId = Math.max(...this.todos.map(todo => todo.id)) + 1;
+                    }
+                }
+            },
+            watch: {
+                todos: {
+                    handler(newTodos) {
+                        // Simpan ke localStorage ketika todos berubah
+                        localStorage.setItem('todos', JSON.stringify(newTodos));
+                    },
+                    deep: true
+                }
+            }
+        });
+    </script>
+</body>
+</html>
